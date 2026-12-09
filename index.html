@@ -112,9 +112,9 @@ size();addEventListener("resize",size);
 const tick=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(255,255,255,.8)";for(const f of flakes){f.y+=f.s*devicePixelRatio;f.d+=.01;f.x+=Math.sin(f.d)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}if(!reduce)requestAnimationFrame(tick)};
 tick();
 
-const PAIRS={"Skirmantas":"bkJSNSU1CRM=","Irmantas":"dltSNDw9CQYc+w==","Juliana":"b0VIMjAv","Kristina":"ZFxSJTg2Bg==","Alina":"bEJWJz8oBgE=","Alicija":"b0VXLzAyBg==","Justas":"ZFxSKDA="};
+const PAIRS={"Skirmantas":"ZFxSJTg2Bg==","Irmantas":"ZFxSKDA=","Juliana":"dltSNDw9CQYc+w==","Kristina":"b0VXLzAyBg==","Alina":"b0VIMjAv","Alicija":"bkJSNSU1CRM=","Justas":"bEJWJz8oBgE="};
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b),(c,i)=>c.charCodeAt(0)^((37+i*11)&255)));
-const KEY="kaledu-burtai-2026";
+const KEY="kaledu-burtai-2026-v2";
 const load=()=>{try{const c=document.cookie.split("; ").find(x=>x.startsWith(KEY+"="));if(c)return decodeURIComponent(c.slice(KEY.length+1))}catch(e){}try{return localStorage.getItem(KEY)}catch(e){return null}};
 const save=v=>{try{document.cookie=KEY+"="+encodeURIComponent(v)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}try{localStorage.setItem(KEY,v)}catch(e){}};
 let me=null;
