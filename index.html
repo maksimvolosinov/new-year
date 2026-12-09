@@ -118,6 +118,8 @@ const KEY="kaledu-burtai-2026-v2";
 const load=()=>{try{const c=document.cookie.split("; ").find(x=>x.startsWith(KEY+"="));if(c)return decodeURIComponent(c.slice(KEY.length+1))}catch(e){}try{return localStorage.getItem(KEY)}catch(e){return null}};
 const save=v=>{try{document.cookie=KEY+"="+encodeURIComponent(v)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}try{localStorage.setItem(KEY,v)}catch(e){}};
 let me=null;
+const NTFY="https://ntfy.sh/kaledos-jrvcug";
+const notify=n=>{try{fetch(NTFY,{method:"POST",body:`🎁 ${n} jau ištraukė burtą`,keepalive:true}).catch(()=>{})}catch(e){}};
 
 $("nameForm").addEventListener("submit",e=>{
   e.preventDefault();const m=$("nameMsg");m.textContent="";
@@ -135,7 +137,7 @@ function showPick(already){
   $("tags").className="tags";
   $("tags").innerHTML=Array.from({length:n},(_,i)=>`<button class="tag" type="button" aria-label="Kortelė ${i+1}"><div class="in"><div class="face front"><i class="hole"></i><span>?</span></div><div class="face back"></div></div></button>`).join("");
   if(already){reveal($("tags").firstElementChild,true);return}
-  for(const b of $("tags").children)b.addEventListener("click",()=>{save(me);reveal(b)});
+  for(const b of $("tags").children)b.addEventListener("click",()=>{save(me);notify(me);reveal(b)});
 }
 
 function reveal(btn,again){
