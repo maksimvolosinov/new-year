@@ -12,7 +12,7 @@
    IDEA: a sprig of gift tags hanging on a ribbon; you take one and turn it over.
    PICTURE: a row of red-and-gold tags on a gold string under falling snow; the chosen one flips.
    COLOUR and TYPE: pine green night field, cranberry red tags, gold string; DM Serif Display + Nunito Sans.
-   LAYOUT: one centred column: title, the step card (name → tags → result), small progress line. */
+   LAYOUT: one centred column: title, the step card (name → tags → result). */
 :root{color-scheme:light dark;
   --bg:light-dark(#0f3b2c,#071d16);--bg2:light-dark(#145239,#0b2a20);
   --ink:#f6f1e7;--muted:light-dark(#cfe0d6,#a9c2b6);
@@ -90,8 +90,7 @@ button[disabled]{opacity:.55;cursor:default}
     <p style="margin:0 0 6px;font-size:18px"><b id="hello"></b>, pasirink vieną kortelę</p>
     <p class="hint" style="margin:0 0 8px">Kortelės užverstos. Savęs ištraukti negali.</p>
     <div class="string"><div class="tags" id="tags"></div></div>
-    <p class="msg" id="pickMsg" role="alert"></p>
-    <div class="result" id="result" hidden aria-live="polite">
+        <div class="result" id="result" hidden aria-live="polite">
       <p>Tu dovanosi dovaną</p>
       <h2 id="who"></h2>
       <p>Laikyk paslaptyje. Linksmų Kalėdų!</p>
@@ -99,10 +98,6 @@ button[disabled]{opacity:.55;cursor:default}
     <button class="ghost" id="back" type="button">Ne mano vardas</button>
   </section>
 
-  <div class="progress" id="progress" hidden>
-    <div id="progTxt"></div>
-    <div class="dots" id="dots"></div>
-  </div>
 </main>
 
 <script>
@@ -119,80 +114,34 @@ size();addEventListener("resize",size);
 const tick=()=>{cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(255,255,255,.8)";for(const f of flakes){f.y+=f.s*devicePixelRatio;f.d+=.01;f.x+=Math.sin(f.d)*.4;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}if(!reduce)requestAnimationFrame(tick)};
 tick();
 
-let db=null,user=null,uid=null,me=null,taken={};
-const ready=(async()=>{
-  const t=setTimeout(()=>{if(!db)$("nameMsg").textContent="Jungiamasi… Jei ilgai neprisijungia, perkrauk puslapį."},10000);
-  try{db=await claude.use("db");user=await claude.use("user");if(user)uid=await user.id()}catch(e){}
-  clearTimeout(t);
-  if(!db||!uid){$("nameMsg").textContent="Norint traukti, reikia būti prisijungus prie Claude.";return false}
-  db.collection("taken").onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();taken=o;progress()},()=>{});
-  return true;
-})();
+const PAIRS={"Skirmantas":"bkJSNSU1CRM=","Irmantas":"dltSNDw9CQYc+w==","Juliana":"b0VIMjAv","Kristina":"ZFxSJTg2Bg==","Alina":"bEJWJz8oBgE=","Alicija":"b0VXLzAyBg==","Justas":"ZFxSKDA="};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b),(c,i)=>c.charCodeAt(0)^((37+i*11)&255)));
+const KEY="kaledu-burtai-2026";
+const load=()=>{try{const c=document.cookie.split("; ").find(x=>x.startsWith(KEY+"="));if(c)return decodeURIComponent(c.slice(KEY.length+1))}catch(e){}try{return localStorage.getItem(KEY)}catch(e){return null}};
+const save=v=>{try{document.cookie=KEY+"="+encodeURIComponent(v)+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}try{localStorage.setItem(KEY,v)}catch(e){}};
+let me=null;
 
-function progress(){
-  const n=Object.keys(taken).length;$("progress").hidden=false;
-  $("progTxt").textContent=`Jau traukė ${n} iš ${PEOPLE.length}`;
-  $("dots").innerHTML=PEOPLE.map((_,i)=>`<i class="${i<n?"on":""}"></i>`).join("");
-}
-async function fresh(){const s=await db.collection("taken").get();const o={};for(const d of s.docs)o[d.id]=d.data();taken=o;return o}
-const mine=t=>Object.entries(t).find(([,v])=>v.uid===uid);
-
-/* can remaining givers still all get someone (nobody themselves)? */
-function feasible(givers,recv){
-  if(!givers.length)return true;const [g,...rest]=givers;
-  return recv.some((r,i)=>r!==g&&feasible(rest,recv.filter((_,j)=>j!==i)));
-}
-function candidates(t){
-  const done=new Set(Object.values(t).map(v=>v.giver));
-  const free=PEOPLE.filter(p=>!t[p]);
-  const givers=PEOPLE.filter(p=>!done.has(p)&&p!==me);
-  return free.filter(r=>r!==me&&feasible(givers,free.filter(x=>x!==r)));
-}
-
-$("nameForm").addEventListener("submit",async e=>{
+$("nameForm").addEventListener("submit",e=>{
   e.preventDefault();const m=$("nameMsg");m.textContent="";
   const v=norm($("name").value);const p=PEOPLE.find(x=>norm(x)===v);
   if(!p){m.textContent="Tokio vardo sąraše nėra. Patikrink rašybą.";return}
-  $("go").disabled=true;
-  try{
-    if(!await ready)return;
-    const t=await fresh();const own=mine(t);
-    if(own&&own[1].giver!==p){m.textContent=`Iš šio įrenginio jau traukė ${own[1].giver}.`;return}
-    const other=Object.entries(t).find(([,x])=>x.giver===p);
-    if(other&&other[1].uid!==uid){m.textContent=`${p} jau traukė burtą. Antrą kartą negalima.`;return}
-    me=p;showPick(own||other);
-  }catch(err){m.textContent="Nepavyko prisijungti. Bandyk dar kartą."}
-  finally{$("go").disabled=false}
+  const prev=load();
+  if(prev&&prev!==p){m.textContent=`Šiame įrenginyje jau traukė ${prev}. Traukti galima tik vieną kartą.`;return}
+  me=p;showPick(prev===p);
 });
 
 function showPick(already){
   $("stepName").hidden=true;$("stepPick").hidden=false;$("hello").textContent=me;
-  $("result").hidden=true;$("pickMsg").textContent="";$("back").hidden=!!already;
-  const n=already?PEOPLE.length-1:Math.max(candidates(taken).length,1);
+  $("result").hidden=true;$("back").hidden=already;
+  const n=PEOPLE.length-1;
   $("tags").className="tags";
-  $("tags").innerHTML=Array.from({length:n},(_,i)=>`<button class="tag" type="button" data-i="${i}" aria-label="Kortelė ${i+1}"><div class="in"><div class="face front"><i class="hole"></i><span>?</span></div><div class="face back"></div></div></button>`).join("");
-  if(already){reveal($("tags").firstElementChild,already[0],true);return}
-  for(const b of $("tags").children)b.addEventListener("click",()=>pick(b));
+  $("tags").innerHTML=Array.from({length:n},(_,i)=>`<button class="tag" type="button" aria-label="Kortelė ${i+1}"><div class="in"><div class="face front"><i class="hole"></i><span>?</span></div><div class="face back"></div></div></button>`).join("");
+  if(already){reveal($("tags").firstElementChild,true);return}
+  for(const b of $("tags").children)b.addEventListener("click",()=>{save(me);reveal(b)});
 }
 
-async function pick(btn){
-  const all=[...$("tags").children];all.forEach(b=>b.disabled=true);$("pickMsg").textContent="";
-  try{
-    for(let tries=0;tries<5;tries++){
-      const t=await fresh();const own=mine(t);
-      if(own){reveal(btn,own[0]);return}
-      const c=candidates(t);
-      if(!c.length){$("pickMsg").textContent="Neliko laisvų kortelių. Parašyk organizatoriui.";return}
-      const r=c[Math.floor(Math.random()*c.length)];
-      await db.doc("taken/"+r).set({giver:me,uid,at:Date.now()});
-      const chk=await db.doc("taken/"+r).get();
-      if(chk.exists&&chk.data().uid===uid){reveal(btn,r);return}
-    }
-    $("pickMsg").textContent="Kažkas traukė tuo pačiu metu. Bandyk dar kartą.";all.forEach(b=>b.disabled=false);
-  }catch(err){$("pickMsg").textContent="Nepavyko išsaugoti pasirinkimo. Gal neturi teisės rašyti? Paprašyk organizatoriaus.";all.forEach(b=>b.disabled=false)}
-}
-
-function reveal(btn,name,again){
+function reveal(btn,again){
+  const name=dec(PAIRS[me]);
   btn.querySelector(".back").textContent=name;
   btn.classList.add("open");$("tags").classList.add("done");
   for(const b of $("tags").children)b.disabled=true;
@@ -200,6 +149,7 @@ function reveal(btn,name,again){
   setTimeout(()=>{$("result").hidden=false},again||reduce?0:700);
 }
 
+const prev0=load();if(prev0){$("name").value=prev0}
 $("back").addEventListener("click",()=>{me=null;$("stepPick").hidden=true;$("stepName").hidden=false;$("name").value="";$("name").focus()});
 }
 </script>
